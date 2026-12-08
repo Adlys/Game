@@ -103,6 +103,15 @@
             width: 100%;
             height: 100%;
         }
+
+        /* Gaya tombol mode permainan & emote multiplayer */
+        .mode-pill {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .mode-pill.active {
+            transform: scale(1.04);
+            box-shadow: 0 0 0 4px #facc15, 0 8px 16px rgba(0, 0, 0, 0.25);
+        }
     </style>
 </head>
 <body class="relative w-full h-full overflow-hidden">
@@ -118,8 +127,8 @@
         🔊
     </button>
 
-    <!-- HUD Saat Bermain (Skor, Level, Tombol Home) -->
-    <div id="gameHud" class="hidden fixed top-3 left-3 right-16 z-40 flex items-center justify-between pointer-events-none">
+    <!-- HUD Saat Bermain (Skor, Level, Info Ruang Multiplayer, Tombol Home) -->
+    <div id="gameHud" class="hidden fixed top-3 left-3 right-16 z-40 flex items-center justify-between pointer-events-none gap-2">
         <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
             <button id="btnHome" class="bg-rose-500 border-rose-700 text-white w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shadow-lg btn-kid text-xl sm:text-2xl">
                 🏠
@@ -128,10 +137,16 @@
                 <span class="text-2xl sm:text-3xl">⭐</span>
                 <span id="hudStars" class="text-xl sm:text-2xl font-bold text-amber-500">0</span>
             </div>
+            <!-- Lencana Info Ruang Multiplayer Online -->
+            <div id="hudRoomBadge" class="hidden bg-indigo-600/95 border-3 border-amber-300 text-white px-3 py-1.5 rounded-2xl shadow-md flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+                <span>📡</span>
+                <span>Ruang: <span id="hudRoomCode" class="text-amber-300 text-base tracking-widest">----</span></span>
+                <span id="hudPartnerStatus" class="ml-1 inline-block w-2.5 h-2.5 rounded-full bg-amber-400" title="Status Teman"></span>
+            </div>
         </div>
 
         <!-- Indikator Progres Dunia -->
-        <div class="hidden sm:flex items-center gap-2 bg-white/95 border-4 border-emerald-400 px-4 py-2 rounded-2xl shadow-md">
+        <div class="hidden md:flex items-center gap-2 bg-white/95 border-4 border-emerald-400 px-4 py-2 rounded-2xl shadow-md">
             <span id="hudLevelIcon" class="text-2xl">🌈</span>
             <span id="hudLevelName" class="text-lg font-bold text-emerald-700">Hutan Pelangi</span>
         </div>
@@ -147,7 +162,20 @@
         </div>
     </div>
 
-    <!-- Kontrol Sentuh Mobile (Bawah Layar saat Bermain) -->
+    <!-- Bilah Emote Sapaan Cepat (Muncul di Mode Multiplayer Online & Co-op) -->
+    <div id="emoteBar" class="hidden fixed top-16 sm:top-20 left-3 z-40 flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <button type="button" data-emote="👋 Halo!" class="emote-btn bg-white/95 hover:bg-yellow-100 border-amber-400 text-slate-800 text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-2xl shadow-md btn-kid cursor-pointer">
+            👋 Halo!
+        </button>
+        <button type="button" data-emote="🏃 Ayo!" class="emote-btn bg-white/95 hover:bg-sky-100 border-sky-400 text-slate-800 text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-2xl shadow-md btn-kid cursor-pointer">
+            🏃 Ayo!
+        </button>
+        <button type="button" data-emote="🎉 Hore!" class="emote-btn bg-white/95 hover:bg-pink-100 border-pink-400 text-slate-800 text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-2xl shadow-md btn-kid cursor-pointer">
+            🎉 Hore!
+        </button>
+    </div>
+
+    <!-- Kontrol Sentuh Mobile Mode 1 Pemain & Online (Bawah Layar saat Bermain) -->
     <div id="mobileControls" class="hidden fixed bottom-4 left-4 right-4 z-40 flex justify-between items-end pointer-events-none">
         <!-- Kontrol Gerak Kiri / Kanan -->
         <div class="flex gap-3 sm:gap-4 pointer-events-auto">
@@ -168,6 +196,31 @@
         </div>
     </div>
 
+    <!-- Kontrol Sentuh Mode Main Berdua 1 Layar (Co-op Lokal Ergonomis Kiri & Kanan) -->
+    <div id="localCoopControls" class="hidden fixed bottom-3 left-2 right-2 sm:left-4 sm:right-4 z-40 flex justify-between items-end pointer-events-none gap-2">
+        <!-- Set Kontrol Pemain 1 (Sisi Kiri - Pink/Sky) -->
+        <div class="bg-pink-500/25 backdrop-blur-xs border-2 border-pink-300/70 p-2 rounded-3xl flex flex-col items-center gap-1 pointer-events-auto">
+            <span id="p1CoopLabel" class="text-[11px] sm:text-xs font-extrabold text-white bg-pink-600 px-2.5 py-0.5 rounded-full shadow">P1: Zahsy</span>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btnP1Left" class="w-12 h-12 sm:w-14 sm:h-14 bg-pink-500/95 active:bg-pink-400 border-pink-700 text-white rounded-2xl shadow-lg btn-kid flex items-center justify-center text-xl sm:text-2xl">⬅️</button>
+                <button id="btnP1Right" class="w-12 h-12 sm:w-14 sm:h-14 bg-pink-500/95 active:bg-pink-400 border-pink-700 text-white rounded-2xl shadow-lg btn-kid flex items-center justify-center text-xl sm:text-2xl">➡️</button>
+                <button id="btnP1Jump" class="w-13 h-13 sm:w-15 sm:h-15 bg-amber-400/95 active:bg-amber-300 border-amber-600 text-amber-950 rounded-2xl shadow-lg btn-kid flex items-center justify-center text-xl sm:text-2xl font-bold">⬆️</button>
+            </div>
+        </div>
+
+        <!-- Set Kontrol Pemain 2 (Sisi Kanan - Merah/Emerald) -->
+        <div class="bg-emerald-500/25 backdrop-blur-xs border-2 border-emerald-300/70 p-2 rounded-3xl flex flex-col items-center gap-1 pointer-events-auto">
+            <span id="p2CoopLabel" class="text-[11px] sm:text-xs font-extrabold text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shadow">P2: Zahra</span>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btnP2Left" class="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-500/95 active:bg-emerald-400 border-emerald-700 text-white rounded-2xl shadow-lg btn-kid flex items-center justify-center text-xl sm:text-2xl">⬅️</button>
+                <button id="btnP2Right" class="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-500/95 active:bg-emerald-400 border-emerald-700 text-white rounded-2xl shadow-lg btn-kid flex items-center justify-center text-xl sm:text-2xl">➡️</button>
+                <button id="btnP2Jump" class="w-13 h-13 sm:w-15 sm:h-15 bg-amber-400/95 active:bg-amber-300 border-amber-600 text-amber-950 rounded-2xl shadow-lg btn-kid flex items-center justify-center text-xl sm:text-2xl font-bold">⬆️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LAYAR 1: MENU UTAMA & PEMILIHAN KARAKTER + MODE MULTIPLAYER + DUNIA   -->
     <!-- ===================================================================== -->
     <!-- LAYAR 1: MENU UTAMA & PEMILIHAN KARAKTER + DUNIA                      -->
     <!-- ===================================================================== -->
@@ -367,6 +420,69 @@
                 </div>
             </div>
 
+            <!-- Bagian 2: Pilihan Mode Bermain (Sendiri, Berdua 1 Layar, atau Multiplayer Online 2 HP) -->
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl p-2.5 sm:p-3 border-4 border-amber-300 shadow-lg">
+                <div class="grid grid-cols-3 gap-2" id="playModeGrid">
+                    <button type="button" data-playmode="solo" class="mode-pill active bg-gradient-to-b from-sky-400 to-sky-600 border-sky-800 text-white font-extrabold text-xs sm:text-sm py-2 px-2 rounded-2xl btn-kid flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+                        <span class="text-lg sm:text-xl">🧒</span>
+                        <span>Main Sendiri</span>
+                    </button>
+                    <button type="button" data-playmode="local_coop" class="mode-pill bg-gradient-to-b from-pink-400 to-rose-600 border-rose-800 text-white font-extrabold text-xs sm:text-sm py-2 px-2 rounded-2xl btn-kid flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+                        <span class="text-lg sm:text-xl">👫</span>
+                        <span>Main Berdua (1 Layar)</span>
+                    </button>
+                    <button type="button" data-playmode="online" class="mode-pill bg-gradient-to-b from-indigo-500 to-purple-700 border-purple-900 text-white font-extrabold text-xs sm:text-sm py-2 px-2 rounded-2xl btn-kid flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+                        <span class="text-lg sm:text-xl">📡</span>
+                        <span>Online (2 HP)</span>
+                    </button>
+                </div>
+
+                <!-- Sub-panel Info Co-op Lokal 1 Layar -->
+                <div id="localCoopInfoPanel" class="hidden mt-2.5 bg-pink-50 border-2 border-pink-300 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-pink-950">
+                    <div class="flex items-center gap-2">
+                        <span>🎮 Pemain 1: <strong id="coopP1Preview" class="text-pink-600">Kak Zahsy</strong></span>
+                        <span>•</span>
+                        <span>🎮 Pemain 2: <strong id="coopP2Preview" class="text-emerald-700">Adik Zahra</strong></span>
+                    </div>
+                    <button type="button" id="btnSwapCoopChars" class="bg-amber-400 hover:bg-amber-300 border-amber-600 text-amber-950 px-3 py-1 rounded-xl text-xs font-extrabold btn-kid cursor-pointer">
+                        🔄 Tukar P1 & P2
+                    </button>
+                </div>
+
+                <!-- Sub-panel Lobby Multiplayer Online (Kode Ruang 4 Angka) -->
+                <div id="onlineLobbyPanel" class="hidden mt-2.5 bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-2.5 sm:p-3 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Buat Ruang (Host) -->
+                        <div class="bg-white border-2 border-indigo-200 rounded-2xl p-2.5 flex flex-col items-center justify-between text-center">
+                            <span class="text-xs font-bold text-indigo-800 mb-1">HP Pertama (Pembuat Ruang)</span>
+                            <button type="button" id="btnCreateRoom" class="w-full bg-amber-400 hover:bg-amber-300 border-amber-600 text-amber-950 font-extrabold text-sm sm:text-base py-2 px-3 rounded-xl btn-kid cursor-pointer">
+                                🏠 Buat Ruang (Host)
+                            </button>
+                            <div id="hostCodeDisplay" class="hidden mt-2 w-full bg-indigo-900 text-amber-300 rounded-xl py-1.5 px-3 flex items-center justify-between">
+                                <span class="text-xs text-indigo-200 font-semibold">Kode Ruang:</span>
+                                <span id="generatedRoomCode" class="text-2xl font-extrabold tracking-[0.25em]">1234</span>
+                                <button type="button" id="btnCopyRoomCode" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs px-2 py-1 rounded-lg font-bold cursor-pointer">Salin</button>
+                            </div>
+                        </div>
+
+                        <!-- Gabung Ruang (Guest) -->
+                        <div class="bg-white border-2 border-emerald-200 rounded-2xl p-2.5 flex flex-col items-center justify-between text-center">
+                            <span class="text-xs font-bold text-emerald-800 mb-1">HP Kedua (Masukkan Kode 4 Angka)</span>
+                            <div class="w-full flex gap-1.5">
+                                <input type="tel" id="inputJoinCode" maxlength="4" placeholder="1234" class="w-24 sm:w-28 text-center text-xl font-extrabold tracking-widest border-3 border-emerald-400 rounded-xl py-1.5 px-2 text-emerald-950 focus:outline-none focus:border-amber-400">
+                                <button type="button" id="btnJoinRoom" class="flex-1 bg-emerald-500 hover:bg-emerald-400 border-emerald-700 text-white font-extrabold text-sm py-2 px-3 rounded-xl btn-kid cursor-pointer">
+                                    🚀 Gabung Ruang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Status Koneksi Ruang Online -->
+                    <div id="onlineLobbyStatus" class="text-center text-xs sm:text-sm font-bold text-indigo-900 bg-indigo-100/80 py-1.5 px-3 rounded-xl">
+                        Pilih "Buat Ruang (Host)" di HP 1, lalu masukkan kodenya di HP 2!
+                    </div>
+                </div>
+            </div>
+
             <!-- Baris Tombol Upload Foto Baru & Pilihan Dunia -->
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                 <!-- Tombol Upload Foto Baru untuk Karakter Terpilih -->
@@ -406,7 +522,7 @@
         <!-- Tombol Mulai Besar (PILIH & MAIN!) -->
         <div class="mb-1 sm:mb-2">
             <button id="btnStartGame" class="bg-gradient-to-b from-lime-400 to-emerald-600 hover:from-lime-300 hover:to-emerald-500 border-emerald-800 text-white text-xl sm:text-3xl font-extrabold px-10 py-3 sm:px-14 sm:py-3.5 rounded-full shadow-2xl btn-kid animate-pulse-slow flex items-center gap-3 tracking-wide">
-                <span>✨</span> PILIH & MAIN!
+                <span>✨</span> <span id="btnStartText">PILIH & MAIN!</span>
             </button>
         </div>
     </div>
@@ -476,6 +592,53 @@
             </div>
         </div>
     </div>
+
+    <!-- Firebase SDK (Modular v11.6.1) untuk Sinkronisasi Multiplayer Real-Time -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Jembatan modul Firebase ke ruang lingkup global game
+        window.FirebaseMP = {
+            ready: false,
+            db: null,
+            auth: null,
+            user: null,
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'petualangan-ceria-mp',
+            doc, setDoc, getDoc, updateDoc, onSnapshot
+        };
+
+        async function initFirebaseMultiplayer() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    return;
+                }
+                const firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                window.FirebaseMP.auth = auth;
+                window.FirebaseMP.db = db;
+                window.FirebaseMP.user = auth.currentUser;
+                window.FirebaseMP.ready = true;
+            } catch (err) {
+                console.warn('Mode sinkronisasi fallback aktif:', err);
+            }
+        }
+
+        initFirebaseMultiplayer();
+    </script>
 
     <script>
         /**
@@ -604,6 +767,8 @@
         const CHARACTERS = {
             zahsy: {
                 name: 'Kak Zahsy',
+                shortName: 'Zahsy',
+                badgeColor: '#db2777',
                 skin: '#fde0c8',
                 hair: '#1f242d',
                 outfit: '#f472b6',
@@ -612,6 +777,8 @@
             },
             zahra: {
                 name: 'Adik Zahra',
+                shortName: 'Zahra',
+                badgeColor: '#15803d',
                 skin: '#fde0c8',
                 hair: '#3b261e',
                 outfit: '#ffffff',
@@ -621,6 +788,8 @@
             },
             koko: {
                 name: 'Koko Kelinci',
+                shortName: 'Koko',
+                badgeColor: '#0284c7',
                 skin: '#ffffff',
                 hair: '#fbcfe8',
                 outfit: '#0284c7',
@@ -832,7 +1001,7 @@
 
         /**
          * =========================================================================
-         * STATE & ENGINE UTAMA GAME (HTML5 CANVAS)
+         * STATE & ENGINE UTAMA GAME (HTML5 CANVAS) + MULTIPLAYER
          * =========================================================================
          */
         const canvas = document.getElementById('gameCanvas');
@@ -840,6 +1009,22 @@
 
         let selectedCharKey = 'zahsy';
         let selectedLevelIdx = 0;
+
+        // State Konfigurasi Multiplayer (Solo, Co-op 1 Layar, & Online 2 HP)
+        const mpState = {
+            playMode: 'solo', // 'solo' | 'local_coop' | 'online'
+            role: 'host',     // 'host' | 'guest'
+            roomCode: '',
+            connected: false,
+            partnerJoined: false,
+            unsubRoom: null,
+            bcChannel: null,  // Sinkronisasi instan lintas-tab/browser lokal jika cloud belum dikonfigurasi
+            syncTimer: 0,
+            localP1Char: 'zahsy',
+            localP2Char: 'zahra',
+            localEmote: { text: '', timer: 0 },
+            partnerEmote: { text: '', timer: 0 }
+        };
 
         const state = {
             mode: 'MENU', // MENU, PLAYING, QUIZ, VICTORY
@@ -869,7 +1054,33 @@
             invulnerable: 0
         };
 
+        // Objek Pemain Kedua (Untuk Mode Co-op 1 Layar & Pemain Teman di Mode Online)
+        const partner = {
+            active: false,
+            charKey: 'zahra',
+            x: 180,
+            y: 0,
+            targetX: 180,
+            targetY: 0,
+            vx: 0,
+            vy: 0,
+            width: 54,
+            height: 68,
+            speed: 5.5,
+            jumpForce: -14.5,
+            grounded: true,
+            facing: 1,
+            walkFrame: 0,
+            invulnerable: 0
+        };
+
         const keys = {
+            left: false,
+            right: false,
+            jump: false
+        };
+
+        const p2Keys = {
             left: false,
             right: false,
             jump: false
@@ -888,7 +1099,7 @@
         }
 
         // Inisialisasi dunia saat level dimulai
-        function initLevel(levelIdx) {
+        function initLevel(levelIdx, isRemoteStart = false) {
             const level = LEVELS[levelIdx];
             state.mode = 'PLAYING';
             state.cameraX = 0;
@@ -897,13 +1108,38 @@
             state.activeQuizIndex = -1;
 
             const groundY = getGroundY();
-            player.x = 120;
+            player.x = 110;
             player.y = groundY - player.height;
             player.vx = 0;
             player.vy = 0;
             player.grounded = true;
             player.facing = 1;
             player.invulnerable = 0;
+
+            // Atur status Pemain Kedua berdasarkan mode permainan
+            if (mpState.playMode === 'local_coop') {
+                selectedCharKey = mpState.localP1Char;
+                partner.active = true;
+                partner.charKey = mpState.localP2Char;
+                partner.x = 175;
+                partner.y = groundY - partner.height;
+                partner.vx = 0;
+                partner.vy = 0;
+                partner.grounded = true;
+                partner.facing = 1;
+                partner.invulnerable = 0;
+            } else if (mpState.playMode === 'online') {
+                partner.active = true;
+                partner.x = mpState.role === 'host' ? 175 : 110;
+                partner.targetX = partner.x;
+                partner.y = groundY - partner.height;
+                partner.targetY = partner.y;
+                if (mpState.role === 'guest') {
+                    player.x = 175;
+                }
+            } else {
+                partner.active = false;
+            }
 
             // Buat awan hiasan
             state.clouds = [];
@@ -959,6 +1195,14 @@
             });
 
             updateHUD();
+
+            // Jika Host memulai game pada Mode Online, kirim sinyal mulai ke Guest
+            if (mpState.playMode === 'online' && mpState.role === 'host' && !isRemoteStart) {
+                broadcastOnlineEvent('START_LEVEL', {
+                    levelIdx,
+                    hostChar: selectedCharKey
+                });
+            }
         }
 
         function updateHUD() {
@@ -966,6 +1210,18 @@
             document.getElementById('hudStars').textContent = state.stars;
             document.getElementById('hudLevelIcon').textContent = level.icon;
             document.getElementById('hudLevelName').textContent = level.name;
+
+            const roomBadge = document.getElementById('hudRoomBadge');
+            if (mpState.playMode === 'online' && mpState.roomCode) {
+                roomBadge.classList.remove('hidden');
+                document.getElementById('hudRoomCode').textContent = mpState.roomCode;
+                const statusDot = document.getElementById('hudPartnerStatus');
+                statusDot.className = mpState.partnerJoined
+                    ? 'ml-1 inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping'
+                    : 'ml-1 inline-block w-2.5 h-2.5 rounded-full bg-amber-400';
+            } else {
+                roomBadge.classList.add('hidden');
+            }
 
             const cpContainer = document.getElementById('hudCheckpoints');
             cpContainer.innerHTML = '';
@@ -1051,6 +1307,14 @@
                             spawnParticles(player.x + 60, player.y, '#facc15', 20);
                             modal.classList.add('hidden');
                             state.mode = 'PLAYING';
+
+                            // Sinkronkan terbukanya gerbang pos kuis ke pemain kedua
+                            if (mpState.playMode === 'online') {
+                                broadcastOnlineEvent('SOLVE_CHECKPOINT', {
+                                    cpIndex,
+                                    stars: state.stars
+                                });
+                            }
                         }, 1100);
                     } else {
                         audio.playWrong();
@@ -1071,24 +1335,460 @@
             state.mode = 'VICTORY';
             keys.left = false;
             keys.right = false;
+            p2Keys.left = false;
+            p2Keys.right = false;
             audio.playVictory();
 
             const charName = CHARACTERS[selectedCharKey].name;
+            const partnerName = CHARACTERS[partner.charKey]?.name || 'Teman';
             const levelName = LEVELS[selectedLevelIdx].name;
 
-            document.getElementById('victorySubtitle').textContent = `${charName} berhasil menyelesaikan ${levelName}!`;
+            if (mpState.playMode === 'local_coop' || (mpState.playMode === 'online' && mpState.partnerJoined)) {
+                document.getElementById('victorySubtitle').textContent = `${charName} & ${partnerName} kompak menyelesaikan ${levelName}!`;
+            } else {
+                document.getElementById('victorySubtitle').textContent = `${charName} berhasil menyelesaikan ${levelName}!`;
+            }
             document.getElementById('victoryStarsCount').textContent = state.stars;
             document.getElementById('victoryModal').classList.remove('hidden');
         }
 
         /**
          * =========================================================================
-         * UPDATE FISIKA & INTERAKSI GAME
+         * SINKRONISASI MULTIPLAYER ONLINE (FIRESTORE + BROADCASTCHANNEL FALLBACK)
          * =========================================================================
          */
+        function getRoomDocRef(code) {
+            const fb = window.FirebaseMP;
+            if (!fb || !fb.ready || !fb.db) return null;
+            return fb.doc(fb.db, 'artifacts', fb.appId, 'public', 'data', 'multiplayer_rooms', `room_${code}`);
+        }
+
+        function setupLocalBroadcast(code) {
+            if (mpState.bcChannel) {
+                mpState.bcChannel.close();
+            }
+            if ('BroadcastChannel' in window) {
+                mpState.bcChannel = new BroadcastChannel(`petualangan_ceria_room_${code}`);
+                mpState.bcChannel.onmessage = (ev) => {
+                    const msg = ev.data;
+                    if (!msg || msg.senderRole === mpState.role) return;
+                    handleIncomingOnlineMessage(msg.type, msg.payload);
+                };
+            }
+        }
+
+        async function createOnlineRoom() {
+            const code = String(Math.floor(1000 + Math.random() * 9000));
+            mpState.role = 'host';
+            mpState.roomCode = code;
+            mpState.connected = true;
+            mpState.partnerJoined = false;
+
+            document.getElementById('hostCodeDisplay').classList.remove('hidden');
+            document.getElementById('generatedRoomCode').textContent = code;
+            document.getElementById('onlineLobbyStatus').textContent = `⏳ Ruang ${code} dibuat! Menunggu teman bergabung...`;
+
+            setupLocalBroadcast(code);
+
+            const roomRef = getRoomDocRef(code);
+            if (roomRef) {
+                try {
+                    const fb = window.FirebaseMP;
+                    await fb.setDoc(roomRef, {
+                        code,
+                        levelIdx: selectedLevelIdx,
+                        status: 'waiting',
+                        host: {
+                            charKey: selectedCharKey,
+                            x: 110,
+                            y: 0,
+                            facing: 1,
+                            walkFrame: 0,
+                            emote: '',
+                            emoteId: 0
+                        },
+                        guest: null,
+                        stars: 0,
+                        solvedCheckpoints: [false, false, false],
+                        collectedItems: [],
+                        updatedAt: Date.now()
+                    });
+                    listenToOnlineRoom(code);
+                } catch (e) {
+                    console.warn('Firestore room create fallback:', e);
+                }
+            }
+        }
+
+        async function joinOnlineRoom() {
+            const rawCode = document.getElementById('inputJoinCode').value.trim();
+            if (!/^\d{4}$/.test(rawCode)) {
+                document.getElementById('onlineLobbyStatus').textContent = '⚠️ Masukkan 4 angka kode ruang dari HP pertama ya!';
+                audio.playWrong();
+                return;
+            }
+
+            mpState.role = 'guest';
+            mpState.roomCode = rawCode;
+            mpState.connected = true;
+            mpState.partnerJoined = true;
+
+            setupLocalBroadcast(rawCode);
+
+            const roomRef = getRoomDocRef(rawCode);
+            if (roomRef) {
+                try {
+                    const fb = window.FirebaseMP;
+                    const snap = await fb.getDoc(roomRef);
+                    if (!snap.exists()) {
+                        document.getElementById('onlineLobbyStatus').textContent = `❌ Kode ruang ${rawCode} tidak ditemukan. Cek kembali kodenya!`;
+                        audio.playWrong();
+                        return;
+                    }
+                    const data = snap.data();
+                    if (data.host && data.host.charKey) {
+                        partner.charKey = data.host.charKey;
+                        // Otomatis pilih karakter berbeda jika sama dengan host
+                        if (selectedCharKey === data.host.charKey) {
+                            selectedCharKey = data.host.charKey === 'zahsy' ? 'zahra' : 'zahsy';
+                            document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+                            const altCard = document.querySelector(`.char-card[data-char="${selectedCharKey}"]`);
+                            if (altCard) altCard.classList.add('selected');
+                        }
+                    }
+                    await fb.updateDoc(roomRef, {
+                        guest: {
+                            charKey: selectedCharKey,
+                            x: 175,
+                            y: 0,
+                            facing: 1,
+                            walkFrame: 0,
+                            emote: '',
+                            emoteId: 0
+                        },
+                        updatedAt: Date.now()
+                    });
+                    listenToOnlineRoom(rawCode);
+                } catch (e) {
+                    console.warn('Firestore join fallback:', e);
+                }
+            }
+
+            // Kirim pengumuman bergabung via BroadcastChannel juga
+            broadcastOnlineEvent('GUEST_JOINED', { guestChar: selectedCharKey });
+
+            audio.playCorrect();
+            document.getElementById('onlineLobbyStatus').textContent = `✅ Berhasil bergabung ke Ruang ${rawCode}! Memulai petualangan...`;
+
+            setTimeout(() => {
+                startGameSession(true);
+            }, 600);
+        }
+
+        let lastPartnerEmoteId = 0;
+
+        function listenToOnlineRoom(code) {
+            if (mpState.unsubRoom) {
+                mpState.unsubRoom();
+                mpState.unsubRoom = null;
+            }
+            const roomRef = getRoomDocRef(code);
+            if (!roomRef) return;
+
+            const fb = window.FirebaseMP;
+            mpState.unsubRoom = fb.onSnapshot(roomRef, (snap) => {
+                if (!snap.exists()) return;
+                const data = snap.data();
+
+                if (mpState.role === 'host') {
+                    if (data.guest) {
+                        const firstJoin = !mpState.partnerJoined;
+                        mpState.partnerJoined = true;
+                        partner.active = true;
+                        partner.charKey = data.guest.charKey || 'zahra';
+                        partner.targetX = data.guest.x ?? partner.targetX;
+                        partner.targetY = data.guest.y ?? partner.targetY;
+                        partner.facing = data.guest.facing ?? 1;
+                        partner.walkFrame = data.guest.walkFrame ?? 0;
+
+                        if (data.guest.emoteId && data.guest.emoteId !== lastPartnerEmoteId) {
+                            lastPartnerEmoteId = data.guest.emoteId;
+                            showPartnerEmote(data.guest.emote);
+                        }
+
+                        if (firstJoin) {
+                            audio.playCorrect();
+                            document.getElementById('onlineLobbyStatus').textContent = `🎉 ${CHARACTERS[partner.charKey]?.name || 'Teman'} sudah bergabung ke Ruang ${code}! Klik PILIH & MAIN!`;
+                            updateHUD();
+                        }
+                    }
+                } else {
+                    // Role: guest
+                    if (data.host) {
+                        mpState.partnerJoined = true;
+                        partner.active = true;
+                        partner.charKey = data.host.charKey || 'zahsy';
+                        partner.targetX = data.host.x ?? partner.targetX;
+                        partner.targetY = data.host.y ?? partner.targetY;
+                        partner.facing = data.host.facing ?? 1;
+                        partner.walkFrame = data.host.walkFrame ?? 0;
+
+                        if (data.host.emoteId && data.host.emoteId !== lastPartnerEmoteId) {
+                            lastPartnerEmoteId = data.host.emoteId;
+                            showPartnerEmote(data.host.emote);
+                        }
+                    }
+
+                    // Jika Host berpindah dunia atau memulai ulang level
+                    if (data.status === 'playing' && state.mode === 'MENU') {
+                        selectedLevelIdx = data.levelIdx || 0;
+                        startGameSession(true);
+                    }
+                }
+
+                // Sinkronisasi bintang bersama, pos kuis, & item terkumpul
+                if (typeof data.stars === 'number' && data.stars > state.stars) {
+                    state.stars = data.stars;
+                    updateHUD();
+                }
+
+                if (Array.isArray(data.solvedCheckpoints)) {
+                    let changed = false;
+                    data.solvedCheckpoints.forEach((solved, idx) => {
+                        if (solved && state.checkpoints[idx] && !state.checkpoints[idx].solved) {
+                            state.checkpoints[idx].solved = true;
+                            changed = true;
+                            if (state.mode === 'QUIZ' && state.activeQuizIndex === idx) {
+                                document.getElementById('quizModal').classList.add('hidden');
+                                state.mode = 'PLAYING';
+                            }
+                        }
+                    });
+                    if (changed) updateHUD();
+                }
+
+                if (Array.isArray(data.collectedItems)) {
+                    data.collectedItems.forEach(itemIdx => {
+                        if (state.collectibles[itemIdx] && !state.collectibles[itemIdx].collected) {
+                            state.collectibles[itemIdx].collected = true;
+                        }
+                    });
+                }
+            }, (err) => {
+                console.warn('Snapshot listener warning:', err);
+            });
+        }
+
+        function handleIncomingOnlineMessage(type, payload) {
+            if (type === 'GUEST_JOINED' && mpState.role === 'host') {
+                mpState.partnerJoined = true;
+                partner.active = true;
+                partner.charKey = payload.guestChar || 'zahra';
+                audio.playCorrect();
+                document.getElementById('onlineLobbyStatus').textContent = `🎉 ${CHARACTERS[partner.charKey]?.name || 'Teman'} bergabung ke Ruang ${mpState.roomCode}!`;
+                updateHUD();
+                if (state.mode === 'PLAYING') {
+                    broadcastOnlineEvent('START_LEVEL', { levelIdx: selectedLevelIdx, hostChar: selectedCharKey });
+                }
+            } else if (type === 'START_LEVEL' && mpState.role === 'guest') {
+                partner.charKey = payload.hostChar || 'zahsy';
+                selectedLevelIdx = payload.levelIdx || 0;
+                if (state.mode === 'MENU') {
+                    startGameSession(true);
+                } else {
+                    initLevel(selectedLevelIdx, true);
+                }
+            } else if (type === 'POS_UPDATE') {
+                partner.active = true;
+                partner.charKey = payload.charKey || partner.charKey;
+                partner.targetX = payload.x;
+                partner.targetY = payload.y;
+                partner.facing = payload.facing;
+                partner.walkFrame = payload.walkFrame;
+            } else if (type === 'EMOTE') {
+                showPartnerEmote(payload.text);
+            } else if (type === 'COLLECT_ITEM') {
+                if (state.collectibles[payload.itemIdx] && !state.collectibles[payload.itemIdx].collected) {
+                    state.collectibles[payload.itemIdx].collected = true;
+                    state.stars = Math.max(state.stars, payload.stars);
+                    updateHUD();
+                }
+            } else if (type === 'SOLVE_CHECKPOINT') {
+                if (state.checkpoints[payload.cpIndex]) {
+                    state.checkpoints[payload.cpIndex].solved = true;
+                    state.stars = Math.max(state.stars, payload.stars);
+                    updateHUD();
+                    if (state.mode === 'QUIZ' && state.activeQuizIndex === payload.cpIndex) {
+                        document.getElementById('quizModal').classList.add('hidden');
+                        state.mode = 'PLAYING';
+                    }
+                }
+            }
+        }
+
+        async function broadcastOnlineEvent(type, payload) {
+            if (mpState.playMode !== 'online' || !mpState.roomCode) return;
+
+            if (mpState.bcChannel) {
+                mpState.bcChannel.postMessage({
+                    senderRole: mpState.role,
+                    type,
+                    payload
+                });
+            }
+
+            const roomRef = getRoomDocRef(mpState.roomCode);
+            if (!roomRef) return;
+
+            try {
+                const fb = window.FirebaseMP;
+                const roleField = mpState.role === 'host' ? 'host' : 'guest';
+
+                if (type === 'START_LEVEL') {
+                    await fb.updateDoc(roomRef, {
+                        status: 'playing',
+                        levelIdx: payload.levelIdx,
+                        'host.charKey': payload.hostChar,
+                        solvedCheckpoints: [false, false, false],
+                        collectedItems: [],
+                        stars: 0,
+                        updatedAt: Date.now()
+                    });
+                } else if (type === 'POS_UPDATE') {
+                    await fb.updateDoc(roomRef, {
+                        [`${roleField}.charKey`]: payload.charKey,
+                        [`${roleField}.x`]: Math.round(payload.x),
+                        [`${roleField}.y`]: Math.round(payload.y),
+                        [`${roleField}.facing`]: payload.facing,
+                        [`${roleField}.walkFrame`]: Number(payload.walkFrame.toFixed(2)),
+                        updatedAt: Date.now()
+                    });
+                } else if (type === 'EMOTE') {
+                    await fb.updateDoc(roomRef, {
+                        [`${roleField}.emote`]: payload.text,
+                        [`${roleField}.emoteId`]: Date.now(),
+                        updatedAt: Date.now()
+                    });
+                } else if (type === 'COLLECT_ITEM') {
+                    const collectedIndices = state.collectibles
+                        .map((item, i) => item.collected ? i : -1)
+                        .filter(i => i !== -1);
+                    await fb.updateDoc(roomRef, {
+                        stars: payload.stars,
+                        collectedItems: collectedIndices,
+                        updatedAt: Date.now()
+                    });
+                } else if (type === 'SOLVE_CHECKPOINT') {
+                    await fb.updateDoc(roomRef, {
+                        stars: payload.stars,
+                        solvedCheckpoints: state.checkpoints.map(c => c.solved),
+                        updatedAt: Date.now()
+                    });
+                }
+            } catch (e) {
+                // Abaikan error jaringan sesaat agar gerakan tetap mulus
+            }
+        }
+
+        function showLocalEmote(text) {
+            mpState.localEmote = { text, timer: 120 };
+            audio.playStar();
+            if (mpState.playMode === 'online') {
+                broadcastOnlineEvent('EMOTE', { text });
+            } else if (mpState.playMode === 'local_coop') {
+                mpState.partnerEmote = { text, timer: 120 };
+            }
+        }
+
+        function showPartnerEmote(text) {
+            if (!text) return;
+            mpState.partnerEmote = { text, timer: 120 };
+            audio.playStar();
+        }
+
+        /**
+         * =========================================================================
+         * UPDATE FISIKA & INTERAKSI GAME (1 PEMAIN, CO-OP LOKAL, & ONLINE)
+         * =========================================================================
+         */
+        function updateSingleEntityPhysics(ent, inputKeys, groundY, allowJumpSound = true) {
+            if (inputKeys.left) {
+                ent.vx = -ent.speed;
+                ent.facing = -1;
+                ent.walkFrame += 0.25;
+            } else if (inputKeys.right) {
+                ent.vx = ent.speed;
+                ent.facing = 1;
+                ent.walkFrame += 0.25;
+            } else {
+                ent.vx *= 0.75;
+                if (Math.abs(ent.vx) < 0.2) ent.vx = 0;
+                ent.walkFrame = 0;
+            }
+
+            if (inputKeys.jump && ent.grounded) {
+                ent.vy = ent.jumpForce;
+                ent.grounded = false;
+                if (allowJumpSound) audio.playJump();
+                spawnParticles(ent.x + ent.width / 2, groundY, '#ffffff', 6);
+            }
+
+            ent.vy += 0.65;
+            ent.x += ent.vx;
+            ent.y += ent.vy;
+
+            if (ent.x < 40) ent.x = 40;
+
+            if (ent.y + ent.height >= groundY) {
+                ent.y = groundY - ent.height;
+                ent.vy = 0;
+                ent.grounded = true;
+            }
+
+            if (ent.invulnerable > 0) ent.invulnerable--;
+
+            // Cek Rintangan Ringan
+            state.obstacles.forEach(obs => {
+                const obsY = groundY - obs.height;
+                const hitX = ent.x + 12 < obs.x + obs.width && ent.x + ent.width - 12 > obs.x;
+                const hitY = ent.y + ent.height > obsY + 6;
+
+                if (hitX && hitY && ent.invulnerable === 0) {
+                    audio.playBump();
+                    ent.vy = -9.5;
+                    ent.vx = -4 * ent.facing;
+                    ent.grounded = false;
+                    ent.invulnerable = 45;
+                    spawnParticles(obs.x + obs.width / 2, obsY, '#38bdf8', 8);
+                }
+            });
+
+            // Cek Pengumpulan Bintang & Buah
+            state.collectibles.forEach((item, idx) => {
+                if (item.collected) return;
+                const itemY = groundY + item.offsetY + Math.sin(state.time + item.bobOffset) * 6;
+                const dist = Math.hypot((ent.x + ent.width / 2) - item.x, (ent.y + ent.height / 2) - itemY);
+
+                if (dist < 46) {
+                    item.collected = true;
+                    state.stars += 1;
+                    audio.playStar();
+                    updateHUD();
+                    spawnParticles(item.x, itemY, '#facc15', 10);
+
+                    if (mpState.playMode === 'online') {
+                        broadcastOnlineEvent('COLLECT_ITEM', { itemIdx: idx, stars: state.stars });
+                    }
+                }
+            });
+        }
+
         function updateGame() {
             state.time += 0.05;
             const groundY = getGroundY();
+
+            if (mpState.localEmote.timer > 0) mpState.localEmote.timer--;
+            if (mpState.partnerEmote.timer > 0) mpState.partnerEmote.timer--;
 
             // Animasi awan selalu berjalan lembut
             state.clouds.forEach(c => {
@@ -1099,94 +1799,60 @@
             });
 
             if (state.mode !== 'PLAYING') {
-                // Jika di menu, karakter berdiri manis di atas tanah
                 if (state.mode === 'MENU') {
                     player.y = groundY - player.height;
+                    partner.y = groundY - partner.height;
                 }
                 return;
             }
 
             const level = LEVELS[selectedLevelIdx];
 
-            // Gerak Horizontal
-            if (keys.left) {
-                player.vx = -player.speed;
-                player.facing = -1;
-                player.walkFrame += 0.25;
-            } else if (keys.right) {
-                player.vx = player.speed;
-                player.facing = 1;
-                player.walkFrame += 0.25;
-            } else {
-                player.vx *= 0.75;
-                if (Math.abs(player.vx) < 0.2) player.vx = 0;
-                player.walkFrame = 0;
+            // 1. Update Fisika Pemain Utama
+            updateSingleEntityPhysics(player, keys, groundY, true);
+
+            // 2. Update Pemain Kedua (Co-op 1 Layar atau Interpolasi Posisi Online)
+            if (mpState.playMode === 'local_coop' && partner.active) {
+                updateSingleEntityPhysics(partner, p2Keys, groundY, true);
+            } else if (mpState.playMode === 'online' && partner.active) {
+                partner.x += (partner.targetX - partner.x) * 0.25;
+                partner.y += (partner.targetY - partner.y) * 0.25;
             }
 
-            // Lompat
-            if (keys.jump && player.grounded) {
-                player.vy = player.jumpForce;
-                player.grounded = false;
-                audio.playJump();
-                spawnParticles(player.x + player.width / 2, groundY, '#ffffff', 6);
-            }
-
-            // Gravitasi ramah anak (sedikit melayang agar mudah melompat)
-            player.vy += 0.65;
-            player.x += player.vx;
-            player.y += player.vy;
-
-            // Batas kiri dunia
-            if (player.x < 40) player.x = 40;
-
-            // Deteksi Pijakan Tanah
-            if (player.y + player.height >= groundY) {
-                player.y = groundY - player.height;
-                player.vy = 0;
-                player.grounded = true;
-            }
-
-            if (player.invulnerable > 0) player.invulnerable--;
-
-            // Cek Pos Kuis Edukasi (Gerbang Jembatan)
+            // 3. Cek Pos Kuis Edukasi (Salah satu pemain menyentuh pos akan membuka kuis bersama)
             state.checkpoints.forEach((cp, idx) => {
-                if (!cp.solved && player.x + player.width >= cp.x - 20) {
-                    player.x = cp.x - player.width - 22;
-                    player.vx = 0;
-                    openQuiz(idx);
+                if (!cp.solved) {
+                    const p1Reached = player.x + player.width >= cp.x - 20;
+                    const p2Reached = mpState.playMode === 'local_coop' && partner.active && (partner.x + partner.width >= cp.x - 20);
+
+                    if (p1Reached || p2Reached) {
+                        if (p1Reached) {
+                            player.x = cp.x - player.width - 22;
+                            player.vx = 0;
+                        }
+                        if (p2Reached) {
+                            partner.x = cp.x - partner.width - 22;
+                            partner.vx = 0;
+                        }
+                        openQuiz(idx);
+                    }
                 }
             });
 
-            // Cek Rintangan Ringan (Tidak ada Game Over, hanya terpental lucu!)
-            state.obstacles.forEach(obs => {
-                const obsY = groundY - obs.height;
-                const hitX = player.x + 12 < obs.x + obs.width && player.x + player.width - 12 > obs.x;
-                const hitY = player.y + player.height > obsY + 6;
-
-                if (hitX && hitY && player.invulnerable === 0) {
-                    audio.playBump();
-                    player.vy = -9.5; // Terpental ringan ke atas
-                    player.vx = -4 * player.facing;
-                    player.grounded = false;
-                    player.invulnerable = 45;
-                    spawnParticles(obs.x + obs.width / 2, obsY, '#38bdf8', 8);
+            // 4. Kirim Pembaruan Posisi Berkala pada Mode Online
+            if (mpState.playMode === 'online') {
+                mpState.syncTimer++;
+                if (mpState.syncTimer >= 6) { // ~10 kali per detik agar ringan & responsif
+                    mpState.syncTimer = 0;
+                    broadcastOnlineEvent('POS_UPDATE', {
+                        charKey: selectedCharKey,
+                        x: player.x,
+                        y: player.y,
+                        facing: player.facing,
+                        walkFrame: player.walkFrame
+                    });
                 }
-            });
-
-            // Cek Pengumpulan Bintang & Buah
-            state.collectibles.forEach(item => {
-                if (item.collected) return;
-                const itemY = groundY + item.offsetY + Math.sin(state.time + item.bobOffset) * 6;
-                const dist = Math.hypot((player.x + player.width / 2) - item.x, (player.y + player.height / 2) - itemY);
-
-                if (dist < 46) {
-                    item.collected = true;
-                    state.stars += 1;
-                    audio.playStar();
-                    updateHUD();
-                    spawnParticles(item.x, itemY, '#facc15', 10);
-                }
-            });
+            }
 
             // Update partikel
             for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -1198,12 +1864,28 @@
                 if (p.life <= 0) state.particles.splice(i, 1);
             }
 
-            // Kamera mengikuti karakter dengan mulus
-            const targetCamX = Math.max(0, Math.min(player.x - canvas.width * 0.32, level.length - canvas.width + 200));
+            // Kamera mengikuti karakter utama (atau titik tengah pada Co-op 1 layar)
+            let focusX = player.x;
+            if (mpState.playMode === 'local_coop' && partner.active) {
+                focusX = (player.x + partner.x) / 2;
+                // Jaga agar kedua pemain tidak terpaut terlalu jauh keluar layar
+                const maxSpread = canvas.width * 0.72;
+                if (Math.abs(player.x - partner.x) > maxSpread) {
+                    if (player.x > partner.x) {
+                        partner.x = player.x - maxSpread;
+                    } else {
+                        player.x = partner.x - maxSpread;
+                    }
+                }
+            }
+
+            const targetCamX = Math.max(0, Math.min(focusX - canvas.width * 0.35, level.length - canvas.width + 200));
             state.cameraX += (targetCamX - state.cameraX) * 0.12;
 
             // Cek Garis Finish (Kastil Kemenangan)
-            if (player.x >= level.length - 80) {
+            const p1Finish = player.x >= level.length - 80;
+            const p2Finish = mpState.playMode === 'local_coop' && partner.active && partner.x >= level.length - 80;
+            if (p1Finish || p2Finish) {
                 triggerVictory();
             }
         }
@@ -1227,17 +1909,19 @@
             ctx.restore();
         }
 
-        function drawCharacter(x, y) {
-            const char = CHARACTERS[selectedCharKey];
-            const bounce = player.grounded && Math.abs(player.vx) > 0.5 ? Math.abs(Math.sin(player.walkFrame)) * 5 : 0;
-            const customFace = customPhotoImages[selectedCharKey];
+        function drawCharacter(ent, charKey, emoteState) {
+            const char = CHARACTERS[charKey] || CHARACTERS.zahsy;
+            const bounce = ent.grounded && Math.abs(ent.vx) > 0.5 ? Math.abs(Math.sin(ent.walkFrame)) * 5 : 0;
+            const customFace = customPhotoImages[charKey];
+            const centerX = ent.x + ent.width / 2;
+            const baseY = ent.y + ent.height;
 
             ctx.save();
-            ctx.translate(x + player.width / 2, y + player.height - bounce);
-            if (player.invulnerable > 0 && Math.floor(player.invulnerable / 4) % 2 === 0) {
+            ctx.translate(centerX, baseY - bounce);
+            if (ent.invulnerable > 0 && Math.floor(ent.invulnerable / 4) % 2 === 0) {
                 ctx.globalAlpha = 0.6;
             }
-            ctx.scale(player.facing, 1);
+            ctx.scale(ent.facing, 1);
 
             // Bayangan di bawah kaki
             ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -1246,7 +1930,7 @@
             ctx.fill();
 
             // Kaki & Celana animasi jalan
-            const legSwing = player.grounded ? Math.sin(player.walkFrame) * 7 : 6;
+            const legSwing = ent.grounded ? Math.sin(ent.walkFrame) * 7 : 6;
             if (char.type === 'zahra_stripes') {
                 // Celana Panjang Hitam/Navy Zahra
                 ctx.fillStyle = '#1e293b';
@@ -1374,21 +2058,18 @@
             // JIKA ADA FOTO CUSTOM YANG DIUPLOAD, RENDER FOTO BULAT SEBAGAI KEPALA!
             if (customFace) {
                 ctx.save();
-                // Kembalikan orientasi foto wajah agar tidak terbalik saat menghadap kiri
-                ctx.scale(player.facing, 1);
+                ctx.scale(ent.facing, 1);
                 ctx.beginPath();
                 ctx.arc(0, -54, 21, 0, Math.PI * 2);
                 ctx.closePath();
                 ctx.clip();
 
-                // Crop persegi dari tengah foto
                 const minSide = Math.min(customFace.width, customFace.height);
                 const sx = (customFace.width - minSide) / 2;
                 const sy = (customFace.height - minSide) / 2;
                 ctx.drawImage(customFace, sx, sy, minSide, minSide, -21, -75, 42, 42);
                 ctx.restore();
 
-                // Bingkai lingkaran rapi di sekeliling foto kepala
                 ctx.strokeStyle = char.type === 'zahsy_pink' ? '#ec4899' : '#dc2626';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
@@ -1421,14 +2102,13 @@
                     ctx.arc(0, -55, 18.5, Math.PI * 0.9, Math.PI * 0.15);
                     ctx.fill();
                 } else if (char.type === 'zahra_stripes') {
-                    // Rambut pendek rapi Zahra
                     ctx.fillStyle = char.hair;
                     ctx.beginPath();
                     ctx.arc(0, -55, 18.5, Math.PI * 0.95, Math.PI * 0.1);
                     ctx.fill();
                 }
 
-                // Mata & Senyuman Ceria (Menghadap kanan)
+                // Mata & Senyuman Ceria
                 ctx.fillStyle = '#1e293b';
                 ctx.beginPath();
                 ctx.arc(7, -52, 2.8, 0, Math.PI * 2);
@@ -1453,6 +2133,47 @@
             }
 
             ctx.restore();
+
+            // Label Nama di Atas Kepala Karakter (Saat Mode Multiplayer Aktif)
+            if (mpState.playMode !== 'solo' && state.mode !== 'MENU') {
+                ctx.save();
+                const tagY = baseY - bounce - (char.type === 'bunny' ? 96 : 84);
+                ctx.font = 'bold 13px Fredoka';
+                const labelText = char.shortName;
+                const textW = ctx.measureText(labelText).width + 16;
+
+                ctx.fillStyle = char.badgeColor;
+                ctx.beginPath();
+                ctx.roundRect(centerX - textW / 2, tagY - 12, textW, 20, 10);
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labelText, centerX, tagY - 2);
+
+                // Gelembung Emote Lucu di Atas Label Nama
+                if (emoteState && emoteState.timer > 0 && emoteState.text) {
+                    const bubbleY = tagY - 30 - Math.sin(state.time * 2) * 3;
+                    ctx.font = 'bold 14px Fredoka';
+                    const bW = ctx.measureText(emoteState.text).width + 20;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.roundRect(centerX - bW / 2, bubbleY - 14, bW, 26, 12);
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#facc15';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillText(emoteState.text, centerX, bubbleY - 1);
+                }
+                ctx.restore();
+            }
         }
 
         function drawScene() {
@@ -1592,11 +2313,24 @@
                 ctx.fillText('FINISH!', finishScreenX, groundY - 105);
             }
 
-            // 9. Karakter Utama
-            const playerScreenX = state.mode === 'MENU' ? canvas.width * 0.2 : player.x - state.cameraX;
-            drawCharacter(playerScreenX, player.y);
+            // 9. Karakter Kedua (Jika Mode Co-op 1 Layar atau Online Multiplayer)
+            if (partner.active && state.mode !== 'MENU') {
+                const partnerDraw = {
+                    ...partner,
+                    x: partner.x - state.cameraX
+                };
+                drawCharacter(partnerDraw, partner.charKey, mpState.partnerEmote);
+            }
 
-            // 10. Partikel Kilau
+            // 10. Karakter Utama
+            const playerScreenX = state.mode === 'MENU' ? canvas.width * 0.2 : player.x - state.cameraX;
+            const playerDraw = {
+                ...player,
+                x: playerScreenX
+            };
+            drawCharacter(playerDraw, selectedCharKey, mpState.localEmote);
+
+            // 11. Partikel Kilau
             state.particles.forEach(p => {
                 ctx.globalAlpha = Math.max(0, p.life);
                 ctx.fillStyle = p.color;
@@ -1638,7 +2372,98 @@
                 document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
                 card.classList.add('selected');
                 selectedCharKey = card.dataset.char;
+                mpState.localP1Char = selectedCharKey;
+                mpState.localP2Char = selectedCharKey === 'zahsy' ? 'zahra' : 'zahsy';
+                updateCoopPreviewLabels();
                 updateUploadButtonLabel();
+            });
+        });
+
+        // Pembaruan Label Pemain pada Mode Co-op 1 Layar
+        function updateCoopPreviewLabels() {
+            const p1Name = CHARACTERS[mpState.localP1Char]?.name || 'Kak Zahsy';
+            const p2Name = CHARACTERS[mpState.localP2Char]?.name || 'Adik Zahra';
+            document.getElementById('coopP1Preview').textContent = p1Name;
+            document.getElementById('coopP2Preview').textContent = p2Name;
+            document.getElementById('p1CoopLabel').textContent = `P1: ${CHARACTERS[mpState.localP1Char]?.shortName || 'Zahsy'}`;
+            document.getElementById('p2CoopLabel').textContent = `P2: ${CHARACTERS[mpState.localP2Char]?.shortName || 'Zahra'}`;
+        }
+
+        document.getElementById('btnSwapCoopChars').addEventListener('click', () => {
+            audio.init();
+            audio.playStar();
+            const temp = mpState.localP1Char;
+            mpState.localP1Char = mpState.localP2Char;
+            mpState.localP2Char = temp;
+            selectedCharKey = mpState.localP1Char;
+            document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+            const activeCard = document.querySelector(`.char-card[data-char="${selectedCharKey}"]`);
+            if (activeCard) activeCard.classList.add('selected');
+            updateCoopPreviewLabels();
+            updateUploadButtonLabel();
+        });
+
+        // Pemilihan Mode Bermain (Solo, Main Berdua 1 Layar, atau Online 2 HP)
+        document.querySelectorAll('.mode-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                audio.init();
+                audio.playStar();
+                document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                mpState.playMode = pill.dataset.playmode;
+
+                const localPanel = document.getElementById('localCoopInfoPanel');
+                const onlinePanel = document.getElementById('onlineLobbyPanel');
+                const startBtnText = document.getElementById('btnStartText');
+
+                localPanel.classList.add('hidden');
+                onlinePanel.classList.add('hidden');
+
+                if (mpState.playMode === 'local_coop') {
+                    localPanel.classList.remove('hidden');
+                    updateCoopPreviewLabels();
+                    startBtnText.textContent = 'MAIN BERDUA!';
+                } else if (mpState.playMode === 'online') {
+                    onlinePanel.classList.remove('hidden');
+                    startBtnText.textContent = 'MULAI ONLINE!';
+                } else {
+                    startBtnText.textContent = 'PILIH & MAIN!';
+                }
+            });
+        });
+
+        // Event Tombol Buat Ruang & Gabung Ruang Online
+        document.getElementById('btnCreateRoom').addEventListener('click', () => {
+            audio.init();
+            audio.playCorrect();
+            createOnlineRoom();
+        });
+
+        document.getElementById('btnCopyRoomCode').addEventListener('click', () => {
+            if (!mpState.roomCode) return;
+            const tempInput = document.createElement('input');
+            tempInput.value = mpState.roomCode;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            audio.playStar();
+            document.getElementById('btnCopyRoomCode').textContent = 'Tersalin!';
+            setTimeout(() => {
+                document.getElementById('btnCopyRoomCode').textContent = 'Salin';
+            }, 1500);
+        });
+
+        document.getElementById('btnJoinRoom').addEventListener('click', () => {
+            audio.init();
+            joinOnlineRoom();
+        });
+
+        // Event Tombol Emote Sapaan Cepat
+        document.querySelectorAll('.emote-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                audio.init();
+                showLocalEmote(btn.dataset.emote);
             });
         });
 
@@ -1713,16 +2538,39 @@
         });
 
         // Tombol Mulai Game
-        document.getElementById('btnStartGame').addEventListener('click', () => {
+        function startGameSession(isRemoteStart = false) {
             audio.init();
             audio.playCorrect();
             audio.startBGM();
 
+            // Jika memilih mode online tapi belum klik Buat Ruang, otomatis buatkan ruang Host
+            if (mpState.playMode === 'online' && !mpState.roomCode && !isRemoteStart) {
+                createOnlineRoom();
+            }
+
             document.getElementById('menuScreen').classList.add('hidden');
             document.getElementById('gameHud').classList.remove('hidden');
-            document.getElementById('mobileControls').classList.remove('hidden');
 
-            initLevel(selectedLevelIdx);
+            if (mpState.playMode === 'local_coop') {
+                document.getElementById('mobileControls').classList.add('hidden');
+                document.getElementById('localCoopControls').classList.remove('hidden');
+                document.getElementById('emoteBar').classList.remove('hidden');
+                updateCoopPreviewLabels();
+            } else if (mpState.playMode === 'online') {
+                document.getElementById('localCoopControls').classList.add('hidden');
+                document.getElementById('mobileControls').classList.remove('hidden');
+                document.getElementById('emoteBar').classList.remove('hidden');
+            } else {
+                document.getElementById('localCoopControls').classList.add('hidden');
+                document.getElementById('emoteBar').classList.add('hidden');
+                document.getElementById('mobileControls').classList.remove('hidden');
+            }
+
+            initLevel(selectedLevelIdx, isRemoteStart);
+        }
+
+        document.getElementById('btnStartGame').addEventListener('click', () => {
+            startGameSession(false);
         });
 
         // Tombol Kembali ke Menu Utama
@@ -1730,6 +2578,8 @@
             state.mode = 'MENU';
             document.getElementById('gameHud').classList.add('hidden');
             document.getElementById('mobileControls').classList.add('hidden');
+            document.getElementById('localCoopControls').classList.add('hidden');
+            document.getElementById('emoteBar').classList.add('hidden');
             document.getElementById('quizModal').classList.add('hidden');
             document.getElementById('victoryModal').classList.add('hidden');
             document.getElementById('menuScreen').classList.remove('hidden');
@@ -1753,17 +2603,18 @@
         });
 
         // Helper Binding Tombol Sentuh & Mouse untuk Mobile Controls
-        function bindControlButton(btnId, keyName) {
+        function bindControlButton(btnId, keyStore, keyName) {
             const btn = document.getElementById(btnId);
+            if (!btn) return;
 
             const press = (e) => {
                 e.preventDefault();
                 audio.init();
-                keys[keyName] = true;
+                keyStore[keyName] = true;
             };
             const release = (e) => {
                 e.preventDefault();
-                keys[keyName] = false;
+                keyStore[keyName] = false;
             };
 
             btn.addEventListener('touchstart', press, { passive: false });
@@ -1774,27 +2625,55 @@
             btn.addEventListener('mouseleave', release);
         }
 
-        bindControlButton('btnLeft', 'left');
-        bindControlButton('btnRight', 'right');
-        bindControlButton('btnJump', 'jump');
+        // Binding Kontrol Solo / Online
+        bindControlButton('btnLeft', keys, 'left');
+        bindControlButton('btnRight', keys, 'right');
+        bindControlButton('btnJump', keys, 'jump');
 
-        // Dukungan Keyboard (Untuk pengujian di PC/Laptop)
+        // Binding Kontrol Co-op Lokal 1 Layar (Pemain 1 & Pemain 2)
+        bindControlButton('btnP1Left', keys, 'left');
+        bindControlButton('btnP1Right', keys, 'right');
+        bindControlButton('btnP1Jump', keys, 'jump');
+        bindControlButton('btnP2Left', p2Keys, 'left');
+        bindControlButton('btnP2Right', p2Keys, 'right');
+        bindControlButton('btnP2Jump', p2Keys, 'jump');
+
+        // Dukungan Keyboard (Solo: Panah/WASD | Co-op Lokal: P1 = WASD, P2 = Tombol Panah)
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
+            if (mpState.playMode === 'local_coop') {
+                if (e.code === 'KeyA') keys.left = true;
+                if (e.code === 'KeyD') keys.right = true;
+                if (e.code === 'KeyW') keys.jump = true;
+                if (e.code === 'ArrowLeft') p2Keys.left = true;
+                if (e.code === 'ArrowRight') p2Keys.right = true;
+                if (e.code === 'ArrowUp' || e.code === 'Space') p2Keys.jump = true;
+            } else {
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
+            }
         });
 
         window.addEventListener('keyup', (e) => {
-            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
-            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+            if (mpState.playMode === 'local_coop') {
+                if (e.code === 'KeyA') keys.left = false;
+                if (e.code === 'KeyD') keys.right = false;
+                if (e.code === 'KeyW') keys.jump = false;
+                if (e.code === 'ArrowLeft') p2Keys.left = false;
+                if (e.code === 'ArrowRight') p2Keys.right = false;
+                if (e.code === 'ArrowUp' || e.code === 'Space') p2Keys.jump = false;
+            } else {
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+            }
         });
 
         // Mulai loop animasi saat halaman selesai dimuat
         window.onload = function () {
             loadSavedPhotos();
             updateUploadButtonLabel();
+            updateCoopPreviewLabels();
             initLevel(0);
             state.mode = 'MENU';
             gameLoop();
